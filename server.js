@@ -7,6 +7,7 @@ import { createApp } from './app.js';
 import { logger } from './lib/logger.js';
 import { ftsAvailable, rebuildSearchIndex } from './lib/search.js';
 import { runNotificationScheduler } from './lib/notifications.js';
+import { startMaxDispatcher } from './lib/max-notifications.js';
 
 const recoveryLock = lockInstallation();
 try { recoverRestore(); } finally { recoveryLock.close(); }
@@ -27,6 +28,12 @@ try {
 
 // Ежедневные напоминания о сроках (внутри приложения).
 runNotificationScheduler(db, config.notificationsIntervalMinutes);
+
+// Push-уведомления в MAX: отправка накопленных сообщений привязанным сотрудникам.
+if (config.max.enabled) {
+  startMaxDispatcher(db, config.max.dispatchIntervalSeconds);
+  logger.info('Интеграция MAX включена', { apiBase: config.max.apiBase });
+}
 
 const server = app.listen(config.port, config.host, () => {
   logger.info('Сервер запущен', {

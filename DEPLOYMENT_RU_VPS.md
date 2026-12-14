@@ -207,6 +207,19 @@ soffice --version
 
 ---
 
+## 5.2. Бот MAX и push-уведомления (опционально)
+
+1. Создайте бота на https://business.max.ru/self (раздел «Чат-боты») и скопируйте токен.
+2. Добавьте в `.env`: `MAX_ENABLED=1`, `MAX_BOT_TOKEN`, `MAX_BOT_USERNAME`, `MAX_WEBHOOK_SECRET`, `PUBLIC_URL`.
+3. Настройте webhook: `MAX_WEBHOOK_URL=https://<домен>/webhooks/max/webhook npm run max:webhook set`.
+4. В Nginx проксируйте `/webhooks/max/` на приложение (без Basic Auth).
+5. Убедитесь, что сертификат сайта выдан доверенным центром или Минцифры: MAX не принимает HTTP и самоподписанные сертификаты. Для API MAX может понадобиться `NODE_EXTRA_CA_CERTS` с корневым сертификатом Минцифры.
+6. Перезапустите сервис и проверьте подключение в профиле сотрудника.
+
+Подробно — [MAX_BOT_SETUP.md](MAX_BOT_SETUP.md).
+
+---
+
 ## 6. Резервное копирование
 
 Ежедневно (пример — 02:30):

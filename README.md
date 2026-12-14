@@ -4,7 +4,7 @@
 
 Проект развивается как основа цифровой системы ПТО ООО «ЭКСПО-М». Пилотный объект-кандидат — «Региональный ЦОД в Балаково» (Саратовская область); окончательное решение за руководством компании.
 
-**Версия:** 2.2.0. **Тесты:** 138/138. **Стек:** Node.js, Express 5, SQLite, Vanilla JS без сборки.
+**Версия:** 2.3.0. **Тесты:** 148/148. **Стек:** Node.js, Express 5, SQLite, Vanilla JS без сборки.
 
 ![Экран входа](docs/preview-login.png)
 
@@ -28,7 +28,7 @@
 | **База знаний и инструкции** | Статьи по видам работ и работам, инструкции, файлы, поиск и фильтры |
 | **О компании** | Страница ООО «ЭКСПО-М», текущий проект, фотографии строительства (загружает администратор) |
 | **Сотрудники и доступы** | Роли, блокировка, сброс пароля, доступ к объектам, журнал действий |
-| **Уведомления** | В приложении: сроки, просрочки, смены статусов, назначения, новые замечания, задачи |
+| **Уведомления** | В приложении: сроки, просрочки, смены статусов, назначения, новые замечания, задачи; push в MAX при подключении бота |
 | **Поиск** | Полнотекстовый поиск SQLite FTS5 с безопасной подсветкой и подсказками |
 
 ## Роли
@@ -63,7 +63,7 @@ npm run init-admin          # параметры администратора �
 npm start                   # http://127.0.0.1:3001
 ```
 
-Проверка: `npm test` — 138 автотестов на изолированных временных БД.
+Проверка: `npm test` — 148 автотестов на изолированных временных БД.
 
 ## Конфигурация
 
@@ -97,6 +97,8 @@ npm start                   # http://127.0.0.1:3001
 | `npm run seed` | демо-данные каталога (не перезаписывает существующую БД) |
 | `npm run migrate-pto` | демо-документы ПТО и демо-инженер ПТО |
 | `npm run generate-pdfs` | демо-PDF для статей |
+| `npm run max:webhook` | настроить/проверить/удалить webhook MAX |
+| `npm run max:poll` | локальный приём событий MAX (Long Polling, только разработка) |
 
 Дополнительно в `scripts/` есть браузерные проверки (`check-ui-redesign.mjs`, `check-tasks-browser.mjs`, `check-lead-browser.mjs`, `check-search-browser.mjs`) — запускаются вручную против работающего стенда.
 
@@ -113,6 +115,12 @@ npm start                   # http://127.0.0.1:3001
 
 Подробно: [SECURITY_REPORT.md](SECURITY_REPORT.md).
 
+## Уведомления в MAX
+
+В профиле сотрудника есть блок **«Уведомления в MAX»**: подключение по одноразовому коду, статус и отключение. Уведомления о задачах, сроках и замечаниях отправляются ботом MAX; текст и кнопка «Открыть систему» формируются сервером.
+
+Настройка бота, токен, webhook и сертификат Минцифры описаны в [MAX_BOT_SETUP.md](MAX_BOT_SETUP.md). Интеграция выключена, пока не задан `MAX_BOT_TOKEN`.
+
 ## Структура проекта
 
 ```
@@ -121,14 +129,14 @@ npm start                   # http://127.0.0.1:3001
 ├── app.js                    # фабрика приложения (middleware, роутеры)
 ├── config.js                 # конфигурация из .env
 ├── lib/                      # db, миграции, права, безопасность, файлы, поиск, preview,
-│                             # office (DOCX/XLSX/конвертация), tasks, уведомления, аудит,
+│                             # office (DOCX/XLSX/конвертация), tasks, max, уведомления, аудит,
 │                             # резервное копирование, ИИ-заготовка
 ├── routes/                   # auth, staff, catalog, pto, files, preview, completeness,
-│                             # remarks, notifications, reports, tasks, company-photos,
+│                             # remarks, notifications, reports, tasks, company-photos, max,
 │                             # search, import, ai
 ├── frontend-html/            # интерфейс (index.html, app.js, tasks.js, styles.css, img/)
 ├── tests/                    # 18 файлов автотестов (node:test)
-├── scripts/                  # backup, restore, migrate, init-admin, браузерные проверки
+├── scripts/                  # backup, restore, migrate, init-admin, max:webhook/max:poll, браузерные проверки
 ├── deploy/                   # nginx.conf, infoteh.service, backup.cron
 ├── docs/                     # скриншоты для README
 ├── uploads/                  # файлы документов и фото компании (не раздаются напрямую)
@@ -148,13 +156,14 @@ npm start                   # http://127.0.0.1:3001
 - `GET /api/preview/{document,revision,remark}/:id`, `/content`, `/pdf`
 - `GET|POST|PATCH /api/tasks`, `POST /api/tasks/:id/transitions|comments`, `GET /api/tasks/:id/history|summary|meta|targets`
 - `GET|POST /api/company/photos`, `GET /api/company/photos/:name`
+- `GET /api/max/status`, `POST /api/max/link-code`, `DELETE /api/max/link`; `POST /webhooks/max/webhook` (MAX)
 - `GET|POST|PUT|DELETE /api/completeness...`, `/api/remarks...`, `/api/notifications...`
 - `GET /api/reports/summary|documents.csv|remarks.csv`, `GET /api/search|search/status`
 - `POST /api/import/preview|commit`, `GET /api/ai/status`, `POST /api/ai/*` (заглушки при отключённом провайдере)
 
 ## Тесты
 
-- **138 автотестов** в 18 файлах: авторизация, роли, объектные права, задачи, роль руководителя, целостность файлов и документов, резервное копирование и восстановление, комплектность, замечания, поиск, просмотр, кириллица в именах, брендинг, провижининг, фотографии компании, body-parser.
+- **148 автотестов** в 19 файлах: авторизация, роли, объектные права, задачи, роль руководителя, целостность файлов и документов, резервное копирование и восстановление, комплектность, замечания, поиск, просмотр, кириллица в именах, брендинг, провижининг, фотографии компании, body-parser, MAX.
 - Дополнительно: браузерные проверки интерфейса (адаптивность, клавиатура, четыре разрешения руководителя) — в `scripts/check-*.mjs`.
 - Результаты: [TEST_REPORT.md](TEST_REPORT.md), [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md).
 
@@ -171,6 +180,7 @@ npm start                   # http://127.0.0.1:3001
 | [DEPLOYMENT_RU_VPS.md](DEPLOYMENT_RU_VPS.md) | размещение на российском VPS |
 | [DATABASE_MIGRATIONS.md](DATABASE_MIGRATIONS.md) | миграции и схема |
 | [ADMIN_USERS_BUGFIX_REPORT.md](ADMIN_USERS_BUGFIX_REPORT.md) | исправление списка сотрудников |
+| [MAX_BOT_SETUP.md](MAX_BOT_SETUP.md) | бот MAX, webhook и push-уведомления |
 | [FILE_HANDLING_AND_PREVIEW_REPORT.md](FILE_HANDLING_AND_PREVIEW_REPORT.md) | имена файлов и встроенный просмотр |
 | [ROADMAP.md](ROADMAP.md) | план развития |
 

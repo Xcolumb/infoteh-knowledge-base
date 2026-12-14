@@ -97,6 +97,18 @@ export const config = {
   cookieSecure: bool('COOKIE_SECURE', isProduction),
   allowDemoAccounts: !isProduction && bool('ALLOW_DEMO_ACCOUNTS', true),
   trustedOrigins,
+  // Публичный адрес системы: используется в кнопках уведомлений MAX.
+  publicUrl: String(process.env.PUBLIC_URL || '').replace(/\/+$/, ''),
+  // Интеграция с мессенджером MAX: бот и push-уведомления.
+  max: {
+    enabled: process.env.MAX_ENABLED !== undefined ? bool('MAX_ENABLED', false) : Boolean(process.env.MAX_BOT_TOKEN),
+    token: process.env.MAX_BOT_TOKEN || '',
+    botUsername: process.env.MAX_BOT_USERNAME || '',
+    webhookSecret: process.env.MAX_WEBHOOK_SECRET || '',
+    apiBase: (process.env.MAX_API_BASE || 'https://platform-api2.max.ru').replace(/\/+$/, ''),
+    dispatchIntervalSeconds: int('MAX_DISPATCH_INTERVAL_SECONDS', 30),
+    linkCodeTtlMinutes: int('MAX_LINK_CODE_TTL_MINUTES', 15)
+  },
   // Внешние ИИ-провайдеры по умолчанию отключены: включение — отдельным решением.
   ai: {
     enabled: bool('AI_ENABLED', false),
@@ -119,7 +131,9 @@ export function describeConfig() {
     cookieSecure: config.cookieSecure,
     trustProxy: config.trustProxy,
     demoAccounts: config.allowDemoAccounts,
-    aiEnabled: config.ai.enabled
+    aiEnabled: config.ai.enabled,
+    maxEnabled: config.max.enabled,
+    publicUrl: config.publicUrl
   };
 }
 

@@ -134,7 +134,7 @@ table { border-collapse: collapse; }
 .articles-list, .cards-list, .raboty-list, .objects-list, #instruction-list { display: grid; gap: 10px; }
 .article-header, .rabota-header { display: flex; align-items: center; justify-content: space-between; padding: 16px; cursor: pointer; }
 .material-group { display: grid; gap: 9px; }
-.profile-subtitle { margin: 16px 0; }
+.profile-subtitle { margin: 16px 0; }\n.max-code { display: inline-block; padding: 4px 10px; border-radius: 6px; background: #eef2f7; font: 700 18px/1.4 ui-monospace, Consolas, monospace; letter-spacing: 2px; }
 .article-title { margin: 8px 0 4px; }
 .article-content, .rabota-content { display: none; padding: 0 16px 18px; }
 .article-card[open] > .article-content, .expanded > .rabota-content { display: block; }

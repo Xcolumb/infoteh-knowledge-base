@@ -2310,7 +2310,10 @@ function openPasswordForm() {
         <button type="submit" class="btn btn-primary">Сменить пароль</button>
       </div>
     </form>
+    <h3 class="profile-subtitle">Уведомления в MAX</h3>
+    <div id="max-settings"><p class="field-hint">Загрузка…</p></div>
   `);
+  refreshMaxSettings();
 
   $('password-form').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -2341,6 +2344,69 @@ function openPasswordForm() {
       showError(errorEl, error.message);
     }
   });
+}
+
+// --- Уведомления в MAX ---
+
+async function refreshMaxSettings() {
+  const container = $('max-settings');
+  if (!container) return;
+
+  try {
+    const data = await apiJson(`${API_BASE}/max/status`);
+    const status = data.data || {};
+
+    if (!status.configured) {
+      container.innerHTML = '<p class="field-hint">Интеграция с MAX не настроена администратором. Обратитесь к администратору системы.</p>';
+      return;
+    }
+
+    if (status.linked) {
+      const who = status.username ? ` как @${escapeHtml(status.username)}` : '';
+      container.innerHTML = `
+        <p>MAX подключён${who}${status.linkedAt ? `, ${escapeHtml(formatDateTime(status.linkedAt))}` : ''}.</p>
+        <button type="button" class="action-btn" onclick="disconnectMax()">Отключить уведомления</button>`;
+    } else {
+      container.innerHTML = `
+        <p class="field-hint">Уведомления о задачах, сроках и замечаниях будут приходить в MAX.</p>
+        <button type="button" class="btn btn-primary" onclick="connectMax()">Подключить MAX</button>`;
+    }
+  } catch (error) {
+    if (error instanceof AuthError) return;
+    container.innerHTML = '<p class="field-hint">Не удалось получить статус подключения к MAX.</p>';
+  }
+}
+
+async function connectMax() {
+  const container = $('max-settings');
+  if (!container) return;
+
+  try {
+    const data = await apiJson(`${API_BASE}/max/link-code`, { method: 'POST' });
+    const result = data.data || {};
+    const bot = result.botUsername ? `@${escapeHtml(result.botUsername)}` : 'бота ИС ПТО';
+
+    container.innerHTML = `
+      <p>Код подключения: <code class="max-code">${escapeHtml(result.code)}</code></p>
+      <p class="field-hint">Откройте ${bot} в MAX и отправьте <code>/link ${escapeHtml(result.code)}</code>.
+      Код действует до ${escapeHtml(formatDateTime(result.expiresAt))}.</p>
+      ${result.deepLink ? `<p><a class="text-btn" href="${escapeAttr(result.deepLink)}" target="_blank" rel="noopener">Открыть бота в MAX</a></p>` : ''}
+      <button type="button" class="action-btn" onclick="refreshMaxSettings()">Проверить подключение</button>`;
+  } catch (error) {
+    if (error instanceof AuthError) return;
+    toast(error.message, 'error');
+  }
+}
+
+async function disconnectMax() {
+  try {
+    await apiJson(`${API_BASE}/max/link`, { method: 'DELETE' });
+    toast('Уведомления в MAX отключены');
+    await refreshMaxSettings();
+  } catch (error) {
+    if (error instanceof AuthError) return;
+    toast(error.message, 'error');
+  }
 }
 
 // --- Импорт CSV ---
